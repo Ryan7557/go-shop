@@ -10,7 +10,7 @@ type SMTPConfig struct {
 	Host     string
 	Port     int
 	Username string
-	password string
+	Password string
 	From     string
 }
 
@@ -48,8 +48,8 @@ func (e *EmailNotifier) SendSimpleEmail(email *SimpleEmail) error {
 		_ = client.Quit()
 	}()
 
-	if e.config.Username != "" && e.config.password != "" {
-		auth := smtp.PlainAuth("", e.config.Username, e.config.password, e.config.Host)
+	if e.config.Username != "" && e.config.Password != "" {
+		auth := smtp.PlainAuth("", e.config.Username, e.config.Password, e.config.Host)
 		if err := client.Auth(auth); err != nil {
 			return err
 		}
