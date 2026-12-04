@@ -90,10 +90,28 @@ func processMessage(msg *message.Message, emailNotifier *notifications.EmailNoti
 	switch eventType {
 	case notifications.UserloggedIn:
 		return handleUserLoggedIn(msg, emailNotifier)
+	case notifications.UserRegistered:
+		return handlerUserRegistered(msg, emailNotifier)
 	default:
 		log.Printf("Unkown event type: %s", eventType)
 		return nil
 	}
+}
+
+func handlerUserRegistered(msg *message.Message, emailNotifier *notifications.EmailNotifier) error {
+	var user models.User
+	if err := json.Unmarshal(msg.Payload, &user); err != nil {
+		return err
+	}
+
+	userName := user.FirstName + " " + user.LastName
+	if userName == " " {
+		userName = user.Email
+	}
+
+	log.Printf("Sending registration notification to %s", user.Email)
+
+	return emailNotifier.SendRegistrationNotification(user.Email, userName)
 }
 
 func handleUserLoggedIn(msg *message.Message, emailNotifier *notifications.EmailNotifier) error {

@@ -54,6 +54,13 @@ func (s *AuthService) Register(req *dto.RegisterRequest) (*dto.AuthResponse, err
 		return nil, err
 	}
 
+	if err := s.eventPublisher.Publish(
+		notifications.UserRegistered,
+		&user, map[string]string{},
+	); err != nil {
+		return nil, fmt.Errorf("unable to publish user registration event: %w", err)
+	}
+
 	// create a cart
 	cart := models.Cart{UserID: user.ID}
 	if err := s.db.Create(&cart).Error; err != nil {
@@ -74,7 +81,16 @@ func (s *AuthService) Login(req *dto.LoginRequest) (*dto.AuthResponse, error) {
 		return nil, errors.New("invalid credentials")
 	}
 
-	return s.generateAuthResponse(&user)
+	response, err := s.generateAuthResponse(&user)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := s.eventPublisher.Publish(notifications.UserloggedIn, &user, map[string]string{}); err != nil {
+		return nil, fmt.Errorf("unable to publish user login event: %w", err)
+	}
+
+	return response, nil
 }
 
 func (s *AuthService) RefreshToken(req *dto.RefreshTokenRequest) (*dto.AuthResponse, error) {
@@ -120,11 +136,6 @@ func (s *AuthService) generateAuthResponse(user *models.User) (*dto.AuthResponse
 	}
 
 	s.db.Create(&refreshTokenModel)
-
-	err = s.eventPublisher.Publish(notifications.UserloggedIn, user, map[string]string{})
-	if err != nil {
-		return nil, fmt.Errorf("unable to publish user login event: %w", err)
-	}
 
 	return &dto.AuthResponse{
 		User: dto.UserResponse{

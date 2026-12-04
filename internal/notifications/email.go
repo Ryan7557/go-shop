@@ -88,11 +88,28 @@ func (e *EmailNotifier) SendLoginNotification(userEmail, userName string) error 
 		Subject: "Login Notification",
 		Body: fmt.Sprintf(`Hello %s,
 
-		You have successfully logged into your account.
-		If this wasn't you, please contact support immediately.
+You have successfully logged into your account.
+If this wasn't you, please contact support immediately.
 		
-		Best regards,
-		The Shop Team`, userName),
+Best regards,
+The Shop Team`, userName),
 	}
+	return e.SendSimpleEmail(email)
+}
+
+func (e *EmailNotifier) SendRegistrationNotification(userEmail, userName string) error {
+	email := &SimpleEmail{
+		To:      userEmail,
+		Subject: "Welcome to go-shop!",
+		Body: fmt.Sprintf(`Hello %s,
+		
+You have successfully registered an account with us.
+We're excited to have you on board!
+If you have any questions or need assistance, feel free to reach out.
+
+Best regards,
+The Shop Team`, userName),
+	}
+
 	return e.SendSimpleEmail(email)
 }
