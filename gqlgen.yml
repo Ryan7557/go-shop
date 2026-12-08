@@ -3,20 +3,20 @@ schema:
 
 exec:
   filename: graph/generated.go  # Main generated file with GraphQL execution code
-  package: graph                # Go package name for generated execution code
+  package: graph               # Go package name for generated execution code
 
 model:
-  filename: graph/model/models_gen.go # File for generated Go structs for GraphQL types
-  package: model                      # Go package name for generated models
+  filename: graph/model/models_gen.go  # File for generated Go structs for GraphQL types
+  package: model                       # Go package name for generated models
 
 resolver:
-  layout: follow-schema     # Options: single-file, follow-schema
-    # follow-schema: creates separate files per schema type (Query, Mutation, etc)
-    # single-file: puts all resolvers in one file
+  layout: follow-schema                    # Options: single-file, follow-schema
+    # follow-schema: creates separate files per schema type (Query, Mutation, etc.)
+  # single-file: puts all resolvers in one file
 
-  dir: graph/resolver                       # Directory where resolver files are generated
-  package: resolver                         # Go package name for resolver files
-  filename_template: "{name}.resolvers.go"  # Template for resolver filenames (e.g., schema.resolvers.go)
+  dir: graph/resolver                     # Directory where resolver files are generated
+  package: resolver                       # Go package name for resolver files
+  filename_template: "{name}.resolvers.go" # Template for resolver filenames (e.g., schema.resolvers.go)
 
 autobind:
   - "github.com/Ryan7557/go-shop/internal/dto"

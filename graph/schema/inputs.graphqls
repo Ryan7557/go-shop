@@ -47,7 +47,6 @@ input UpdateProductInput {
     description: String!
     price: Float!
     stock: Int!
-    sku: String!
     is_active: Boolean
 }
 
@@ -56,6 +55,6 @@ input AddToCartInput {
     quantity: Int!
 }
 
-input UpdateCartItemsInput {
+input UpdateCartItemInput {
     quantity: Int!
 }

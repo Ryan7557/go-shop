@@ -30,13 +30,6 @@ type ProductImage {
     is_primary: Boolean!
 }
 
-type ProductImage {
-    id: ID!
-    url: String!
-    alt_text: String!
-    is_primary: Boolean!
-}
-
 type Product {
     id: ID!
     category_id: ID!
@@ -57,7 +50,6 @@ type CartItem {
     subtotal: Float!
 }
 
-
 type Cart {
     id: ID!
     user_id: ID!
@@ -71,6 +63,7 @@ type OrderItem {
     quantity: Int!
     price: Float!
 }
+
 
 type Order {
     id: ID!
@@ -92,7 +85,7 @@ type ProductEdge {
 
 type OrderConnection {
     edges: [OrderEdge!]!
-    pagesInfo: PageInfo!
+    pageInfo: PageInfo!
 }
 
 type OrderEdge {
