@@ -3,8 +3,8 @@ package server
 import (
 	"net/http"
 
-	"github.com/Ryan7557/go-shop/internal/config"
 	_ "github.com/Ryan7557/go-shop/docs"
+	"github.com/Ryan7557/go-shop/internal/config"
 	"github.com/Ryan7557/go-shop/internal/services"
 	"github.com/gin-gonic/gin"
 	"github.com/rs/zerolog"
@@ -66,6 +66,13 @@ func (s *Server) SetupRoutes() *gin.Engine {
 	router.StaticFile("/api-docs", "./docs/rapidoc.html")
 
 	router.Static("/uploads", "./uploads")
+
+	router.GET("/playground", s.playgroundHandler())
+
+	graphqlProtected := router.Group("/graphql")
+	graphqlProtected.Use(s.authMiddleware())
+	graphqlProtected.Use(s.graphqlMiddleware())
+	graphqlProtected.POST("/", s.graphqlHandler())
 
 	api := router.Group("/api/v1")
 	{
