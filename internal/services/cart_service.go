@@ -131,6 +131,8 @@ func (s *CartService) convertToCartResponse(cart *models.Cart) *dto.CartResponse
 			},
 			Quantity: cart.CartItems[i].Quantity,
 			Subtotal: subtotal,
+			CreatedAt: cart.CartItems[i].CreatedAt,
+			UpdatedAt: cart.CartItems[i].UpdatedAt,
 		}
 	}
 
@@ -139,5 +141,7 @@ func (s *CartService) convertToCartResponse(cart *models.Cart) *dto.CartResponse
 		UserID:    cart.UserID,
 		CartItems: cartItems,
 		Total:     total,
+		CreatedAt: cart.CreatedAt,
+		UpdatedAt: cart.UpdatedAt,
 	}
 }
