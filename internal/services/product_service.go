@@ -7,6 +7,8 @@ import (
 	"gorm.io/gorm"
 )
 
+var _ ProductServiceInterface = (*ProductService)(nil)
+
 type ProductService struct {
 	db *gorm.DB
 }
@@ -222,10 +224,10 @@ func (s *ProductService) convertToProductResponse(product *models.Product) dto.P
 			Name:        product.Name,
 			Description: product.Category.Description,
 			IsActive:    product.IsActive,
-			CreatedAt: product.CreatedAt,
-			UpdatedAt: product.UpdatedAt,
+			CreatedAt:   product.CreatedAt,
+			UpdatedAt:   product.UpdatedAt,
 		},
-		Images: images,
+		Images:    images,
 		CreatedAt: product.CreatedAt,
 		UpdatedAt: product.UpdatedAt,
 	}

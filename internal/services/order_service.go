@@ -10,6 +10,8 @@ import (
 	"gorm.io/gorm"
 )
 
+var _ CartServiceInterface = (*CartService)(nil)
+
 type OrderService struct {
 	db *gorm.DB
 }
