@@ -68,8 +68,6 @@ func main() {
 	}
 	gin.SetMode(cfg.Server.GinMode)
 
-
-
 	authService := services.NewAuthService(db, cfg, eventPublisher)
 	productService := services.NewProductService(db)
 	userService := services.NewUserService(db)
@@ -86,7 +84,6 @@ func main() {
 	orderService := services.NewOrderService(db)
 
 	srv := server.New(cfg,
-		db,
 		&log,
 		authService,
 		productService,
