@@ -12,6 +12,7 @@ import (
 
 	"github.com/Ryan7557/go-shop/internal/config"
 	"github.com/Ryan7557/go-shop/internal/database"
+	"github.com/Ryan7557/go-shop/internal/events"
 	"github.com/Ryan7557/go-shop/internal/interfaces"
 	"github.com/Ryan7557/go-shop/internal/logger"
 	"github.com/Ryan7557/go-shop/internal/providers"
@@ -20,6 +21,26 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
+// @title E-Commerce API
+// @version 1.0
+// @description A modern e-commerce API built with Go, Gin, and GORM
+// @termsOfService http://swagger.io/terms/
+
+// @contact.name   Ryan Muendesi
+// @contact.url    https://www.linkedin.com/in/tawana-muendesi-654b17247/
+// @contact.email  no-email@no-email
+
+// @license.name  Apache 2.0
+// @license.url   http://www.apache.org/licenses/LICENSE-2.0.html
+
+// @host localhost:8080
+// @BasePath /api/v1
+// @schemas http https
+
+// @securityDefinitions.apikey BearerAuth
+// @in header
+// @name Authorization
+// @description Type "Bearer" followed by a space and JWT token.
 func main() {
 
 	log := logger.New()
@@ -37,14 +58,19 @@ func main() {
 	if err != nil {
 		log.Fatal().Err(err).Msg("failed to get database connection")
 	}
-
 	defer mainDB.Close()
+
+	ctx := context.Background()
+
+	eventPublisher, err := events.NewEventPublisher(ctx, &cfg.AWS)
+	if err != nil {
+		log.Error().Err(err).Msg("failed to create event publisher")
+	}
 	gin.SetMode(cfg.Server.GinMode)
 
-	authService := services.NewAuthService(db, cfg)
+	authService := services.NewAuthService(db, cfg, eventPublisher)
 	productService := services.NewProductService(db)
 	userService := services.NewUserService(db)
-
 
 	var uploadProvider interfaces.UploadProvider
 	if cfg.Upload.UploadProvider == "s3" {
@@ -54,8 +80,18 @@ func main() {
 	}
 
 	uploadService := services.NewUploadService(uploadProvider)
+	cartService := services.NewCartService(db)
+	orderService := services.NewOrderService(db)
 
-	srv := server.New(cfg, db, &log, authService, productService, userService, uploadService)
+	srv := server.New(cfg,
+		&log,
+		authService,
+		productService,
+		userService,
+		uploadService,
+		cartService,
+		orderService)
+
 	router := srv.SetupRoutes()
 
 	httpServer := &http.Server{

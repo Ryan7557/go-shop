@@ -11,6 +11,8 @@ import (
 	"github.com/Ryan7557/go-shop/internal/interfaces"
 )
 
+var _ UploadServiceInterface = (*UploadService)(nil)
+
 type UploadService struct {
 	provider interfaces.UploadProvider
 }
