@@ -16,6 +16,7 @@ import (
 	"github.com/Ryan7557/go-shop/internal/interfaces"
 	"github.com/Ryan7557/go-shop/internal/logger"
 	"github.com/Ryan7557/go-shop/internal/providers"
+	"github.com/Ryan7557/go-shop/internal/repositories"
 	"github.com/Ryan7557/go-shop/internal/server"
 	"github.com/Ryan7557/go-shop/internal/services"
 	"github.com/gin-gonic/gin"
@@ -68,7 +69,14 @@ func main() {
 	}
 	gin.SetMode(cfg.Server.GinMode)
 
-	authService := services.NewAuthService(db, cfg, eventPublisher)
+	userRepo := repositories.NewUserRepository(db)
+	cartRepo := repositories.NewCartRepository(db)
+	authService := services.NewAuthService(
+		cfg,
+		eventPublisher,
+		userRepo,
+		cartRepo,
+	)
 	productService := services.NewProductService(db)
 	userService := services.NewUserService(db)
 
