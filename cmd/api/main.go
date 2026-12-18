@@ -89,7 +89,15 @@ func main() {
 
 	uploadService := services.NewUploadService(uploadProvider)
 	cartService := services.NewCartService(db)
-	orderService := services.NewOrderService(db)
+
+	orderRepo := repositories.NewOrderRepository(db)
+	productRepo := repositories.NewProductRepository(db)
+	orderService := services.NewOrderService(
+		db,
+		orderRepo,
+		cartRepo,
+		productRepo,
+	)
 
 	srv := server.New(cfg,
 		&log,

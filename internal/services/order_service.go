@@ -6,6 +6,7 @@ import (
 
 	"github.com/Ryan7557/go-shop/internal/dto"
 	"github.com/Ryan7557/go-shop/internal/models"
+	"github.com/Ryan7557/go-shop/internal/repositories"
 	"github.com/Ryan7557/go-shop/internal/utils"
 	"gorm.io/gorm"
 )
@@ -13,22 +14,34 @@ import (
 var _ CartServiceInterface = (*CartService)(nil)
 
 type OrderService struct {
-	db *gorm.DB
+	orderRepo   repositories.OrderRepositoryInterface
+	cartRepo    repositories.CartRepositoryInterface
+	productRepo repositories.ProductRepositoryInterface
 }
 
-// NewOrderService creates the order service type
-func NewOrderService(db *gorm.DB) *OrderService {
+func NewOrderService(
+	db *gorm.DB,
+	orderRepo repositories.OrderRepositoryInterface,
+	cartRepo repositories.CartRepositoryInterface,
+	productRepo repositories.ProductRepositoryInterface,
+) *OrderService {
 	return &OrderService{
-		db: db,
+		orderRepo:   orderRepo,
+		cartRepo:    cartRepo,
+		productRepo: productRepo,
 	}
 }
 
 func (s *OrderService) CreateOrder(userID uint) (*dto.OrderResponse, error) {
 	var orderResponse *dto.OrderResponse
 
-	err := s.db.Transaction(func(tx *gorm.DB) error {
-		var cart models.Cart
-		if err := tx.Preload("CartItems.Product").Where("user_id = ?", userID).First(&cart).Error; err != nil {
+	err := s.orderRepo.Transaction(func(tx *gorm.DB) error {
+
+		txCartRepo := s.cartRepo.WithTx(tx)
+		txProductRepo := s.productRepo.WithTx(tx)
+
+		cart, err := txCartRepo.GetByUserIDWithItems(userID)
+		if err != nil {
 			return errors.New("cart not found")
 		}
 
@@ -57,11 +70,13 @@ func (s *OrderService) CreateOrder(userID uint) (*dto.OrderResponse, error) {
 
 			// Update product stock
 			cartItem.Product.Stock -= cartItem.Quantity
-			if err := tx.Save(&cartItem.Product).Error; err != nil {
+			if err := txProductRepo.Update(&cartItem.Product); err != nil {
 				return err
 			}
 
 		}
+
+		txOrderRepo := s.orderRepo.WithTx(tx)
 
 		// Create order
 		order := models.Order{
@@ -71,21 +86,22 @@ func (s *OrderService) CreateOrder(userID uint) (*dto.OrderResponse, error) {
 			OrderItems:  orderItems,
 		}
 
-		if err := tx.Create(&order).Error; err != nil {
+		if err := txOrderRepo.Create(&order); err != nil {
 			return err
 		}
 
 		// Clear cart
-		if err := tx.Unscoped().Where("cart_id = ?", cart.ID).Delete(&models.CartItem{}).Error; err != nil {
+		if err := txCartRepo.ClearItems(cart.ID); err != nil {
 			return err
 		}
 
-		response, err := s.getOrderResponse(tx, order.ID)
+		createdOrder, err := txOrderRepo.GetOrderByID(order.ID)
 		if err != nil {
 			return err
 		}
 
-		orderResponse = response
+		response := s.convertToOrderResponse(createdOrder)
+		orderResponse = &response
 
 		return nil // Transaction successful
 	})
@@ -111,17 +127,8 @@ func (s *OrderService) GetOrders(userID uint, page, limit int) ([]dto.OrderRespo
 		limit = 100
 	}
 
-	offset := (page - 1) * limit
-	var orders []models.Order
-	var total int64
-
-	s.db.Model(&models.Order{}).Where("user_id = ?", userID).Count(&total)
-
-	if err := s.db.Preload("OrderItems.Product.Category").
-		Where("user_id = ?", userID).
-		Order("created_at DESC").
-		Offset(offset).Limit(limit).
-		Find(&orders).Error; err != nil {
+	orders, total, err := s.orderRepo.GetOrdersByUserID(userID, page, limit)
+	if err != nil {
 		return nil, nil, err
 	}
 
@@ -143,28 +150,26 @@ func (s *OrderService) GetOrders(userID uint, page, limit int) ([]dto.OrderRespo
 }
 
 func (s *OrderService) GetOrder(userID, orderID uint) (*dto.OrderResponse, error) {
-	var order models.Order
-	if err := s.db.Preload("OrderItems.Product.Category").
-		Where("id = ? AND user_id = ?", orderID, userID).
-		First(&order).Error; err != nil {
+	order, err := s.orderRepo.GetByIDAndUserID(orderID, userID)
+	if err != nil {
 		return nil, err
 	}
 
-	response := s.convertToOrderResponse(&order)
+	response := s.convertToOrderResponse(order)
 
 	return &response, nil
 }
 
-func (s *OrderService) getOrderResponse(tx *gorm.DB, orderID uint) (*dto.OrderResponse, error) {
-	var order models.Order
-	if err := tx.Preload("OrderItems.Product.Category").First(&order, orderID).Error; err != nil {
-		return nil, err
-	}
+// func (s *OrderService) getOrderResponse(tx *gorm.DB, orderID uint) (*dto.OrderResponse, error) {
+// 	var order models.Order
+// 	if err := tx.Preload("OrderItems.Product.Category").First(&order, orderID).Error; err != nil {
+// 		return nil, err
+// 	}
 
-	response := s.convertToOrderResponse(&order)
+// 	response := s.convertToOrderResponse(&order)
 
-	return &response, nil
-}
+// 	return &response, nil
+// }
 
 func (s *OrderService) convertToOrderResponse(order *models.Order) dto.OrderResponse {
 	orderItems := make([]dto.OrderItemResponse, len(order.OrderItems))
