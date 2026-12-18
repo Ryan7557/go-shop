@@ -2,25 +2,24 @@ package services
 
 import (
 	"github.com/Ryan7557/go-shop/internal/dto"
-	"github.com/Ryan7557/go-shop/internal/models"
-	"gorm.io/gorm"
+	"github.com/Ryan7557/go-shop/internal/repositories"
 )
 
 var _ UserServiceInterface = (*UserService)(nil)
 
 type UserService struct {
-	db *gorm.DB
+	userRepo repositories.UserRepositoryInterface
 }
 
-func NewUserService(db *gorm.DB) *UserService {
+func NewUserService(userRepo repositories.UserRepositoryInterface) *UserService {
 	return &UserService{
-		db: db,
+		userRepo: userRepo,
 	}
 }
 
 func (s *UserService) GetProfile(userID uint) (*dto.UserResponse, error) {
-	var user models.User
-	if err := s.db.First(&user, userID).Error; err != nil {
+	user, err := s.userRepo.GetByID(userID)
+	if err != nil {
 		return nil, err
 	}
 
@@ -38,8 +37,8 @@ func (s *UserService) GetProfile(userID uint) (*dto.UserResponse, error) {
 }
 
 func (s *UserService) UpdateProfile(userID uint, req *dto.UpdateProfileRequest) (*dto.UserResponse, error) {
-	var user models.User
-	if err := s.db.First(&user, userID).Error; err != nil {
+	user, err := s.userRepo.GetByID(userID)
+	if err != nil {
 		return nil, err
 	}
 
@@ -47,7 +46,7 @@ func (s *UserService) UpdateProfile(userID uint, req *dto.UpdateProfileRequest) 
 	user.LastName = req.LastName
 	user.Phone = req.Phone
 
-	if err := s.db.Save(&user).Error; err != nil {
+	if err := s.userRepo.Update(user); err != nil {
 		return nil, err
 	}
 

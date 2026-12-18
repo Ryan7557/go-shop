@@ -80,7 +80,7 @@ func main() {
 	productRepo := repositories.NewProductRepository(db)
 	categoryRepo := repositories.NewCategoryRepository(db)
 	productService := services.NewProductService(productRepo, categoryRepo)
-	userService := services.NewUserService(db)
+	userService := services.NewUserService(userRepo)
 
 	var uploadProvider interfaces.UploadProvider
 	if cfg.Upload.UploadProvider == "s3" {
