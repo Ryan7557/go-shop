@@ -20,7 +20,9 @@ func (r *ProductRepository) Create(product *models.Product) error {
 }
 
 func (r *ProductRepository) Update(product *models.Product) error {
-	return r.db.Save(product).Error
+	return r.db.Model(product).
+		Select("CategoryID", "Name", "Description", "Price", "Stock", "SKU", "IsActive").
+		Updates(product).Error
 }
 
 func (r *ProductRepository) GetByID(id uint) (*models.Product, error) {

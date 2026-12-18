@@ -78,7 +78,8 @@ func main() {
 		cartRepo,
 	)
 	productRepo := repositories.NewProductRepository(db)
-	productService := services.NewProductService(productRepo)
+	categoryRepo := repositories.NewCategoryRepository(db)
+	productService := services.NewProductService(productRepo, categoryRepo)
 	userService := services.NewUserService(db)
 
 	var uploadProvider interfaces.UploadProvider

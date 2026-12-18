@@ -10,12 +10,15 @@ import (
 var _ ProductServiceInterface = (*ProductService)(nil)
 
 type ProductService struct {
-	productRepo repositories.ProductRepositoryInterface
+	productRepo  repositories.ProductRepositoryInterface
+	categoryRepo repositories.CategoryRepositoryInterface
 }
 
-func NewProductService(productRepo repositories.ProductRepositoryInterface) *ProductService {
+func NewProductService(productRepo repositories.ProductRepositoryInterface,
+	categoryRepo repositories.CategoryRepositoryInterface) *ProductService {
 	return &ProductService{
-		productRepo: productRepo,
+		productRepo:  productRepo,
+		categoryRepo: categoryRepo,
 	}
 }
 
@@ -26,7 +29,7 @@ func (s *ProductService) CreateCategory(req *dto.CreateCategoryRequest) (*dto.Ca
 		Description: req.Description,
 	}
 
-	if err := s.db.Create(&category).Error; err != nil {
+	if err := s.categoryRepo.Create(&category); err != nil {
 		return nil, err
 	}
 
@@ -42,8 +45,8 @@ func (s *ProductService) CreateCategory(req *dto.CreateCategoryRequest) (*dto.Ca
 }
 
 func (s *ProductService) GetCategory() ([]dto.CategoryResponse, error) {
-	var categories []models.Category
-	if err := s.db.Where("is_active = ?", true).Find(&categories).Error; err != nil {
+	categories, err := s.categoryRepo.GetActive()
+	if err != nil {
 		return nil, err
 	}
 
@@ -63,8 +66,8 @@ func (s *ProductService) GetCategory() ([]dto.CategoryResponse, error) {
 }
 
 func (s *ProductService) UpdateCategory(id uint, req *dto.UpdateCategoryRequest) (*dto.CategoryResponse, error) {
-	var category models.Category
-	if err := s.db.First(&category, id).Error; err != nil {
+	category, err := s.categoryRepo.GetByID(id)
+	if err != nil {
 		return nil, err
 	}
 
@@ -74,7 +77,7 @@ func (s *ProductService) UpdateCategory(id uint, req *dto.UpdateCategoryRequest)
 		category.IsActive = *req.IsActive
 	}
 
-	if err := s.db.Save(&category).Error; err != nil {
+	if err := s.categoryRepo.Update(category); err != nil {
 		return nil, err
 	}
 
@@ -90,7 +93,7 @@ func (s *ProductService) UpdateCategory(id uint, req *dto.UpdateCategoryRequest)
 
 // Delete Category
 func (s *ProductService) DeleteCategory(id uint) error {
-	return s.db.Delete(&models.Category{}, id).Error
+	return s.categoryRepo.Delete(id)
 }
 
 func (s *ProductService) CreateProduct(req *dto.CreateProductRequest) (*dto.ProductResponse, error) {
@@ -214,12 +217,12 @@ func (s *ProductService) convertToProductResponse(product *models.Product) dto.P
 		SKU:         product.SKU,
 		IsActive:    product.IsActive,
 		Category: dto.CategoryResponse{
-			ID:          product.ID,
-			Name:        product.Name,
+			ID:          product.Category.ID,
+			Name:        product.Category.Name,
 			Description: product.Category.Description,
-			IsActive:    product.IsActive,
-			CreatedAt:   product.CreatedAt,
-			UpdatedAt:   product.UpdatedAt,
+			IsActive:    product.Category.IsActive,
+			CreatedAt:   product.Category.CreatedAt,
+			UpdatedAt:   product.Category.UpdatedAt,
 		},
 		Images:    images,
 		CreatedAt: product.CreatedAt,
