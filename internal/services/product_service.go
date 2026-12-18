@@ -3,19 +3,19 @@ package services
 import (
 	"github.com/Ryan7557/go-shop/internal/dto"
 	"github.com/Ryan7557/go-shop/internal/models"
+	"github.com/Ryan7557/go-shop/internal/repositories"
 	"github.com/Ryan7557/go-shop/internal/utils"
-	"gorm.io/gorm"
 )
 
 var _ ProductServiceInterface = (*ProductService)(nil)
 
 type ProductService struct {
-	db *gorm.DB
+	productRepo repositories.ProductRepositoryInterface
 }
 
-func NewProductService(db *gorm.DB) *ProductService {
+func NewProductService(productRepo repositories.ProductRepositoryInterface) *ProductService {
 	return &ProductService{
-		db: db,
+		productRepo: productRepo,
 	}
 }
 
@@ -103,7 +103,7 @@ func (s *ProductService) CreateProduct(req *dto.CreateProductRequest) (*dto.Prod
 		SKU:         req.SKU,
 	}
 
-	if err := s.db.Create(&product).Error; err != nil {
+	if err := s.productRepo.Create(&product); err != nil {
 		return nil, err
 	}
 
@@ -111,18 +111,18 @@ func (s *ProductService) CreateProduct(req *dto.CreateProductRequest) (*dto.Prod
 }
 
 func (s *ProductService) GetProduct(id uint) (*dto.ProductResponse, error) {
-	var product models.Product
-	if err := s.db.Preload("Category").Preload("Images").First(&product, id).Error; err != nil {
+	product, err := s.productRepo.GetByID(id)
+	if err != nil {
 		return nil, err
 	}
 
-	response := s.convertToProductResponse(&product)
+	response := s.convertToProductResponse(product)
 	return &response, nil
 }
 
 func (s *ProductService) UpdateProduct(id uint, req *dto.UpdateProductRequest) (*dto.ProductResponse, error) {
-	var product models.Product
-	if err := s.db.First(&product, id).Error; err != nil {
+	product, err := s.productRepo.GetByID(id)
+	if err != nil {
 		return nil, err
 	}
 
@@ -135,7 +135,7 @@ func (s *ProductService) UpdateProduct(id uint, req *dto.UpdateProductRequest) (
 		product.IsActive = *req.IsActive
 	}
 
-	if err := s.db.Save(&product).Error; err != nil {
+	if err := s.productRepo.Update(product); err != nil {
 		return nil, err
 	}
 
@@ -143,7 +143,7 @@ func (s *ProductService) UpdateProduct(id uint, req *dto.UpdateProductRequest) (
 }
 
 func (s *ProductService) DeleteProduct(id uint) error {
-	return s.db.Delete(&models.Product{}, id).Error
+	return s.productRepo.Delete(id)
 }
 
 func (s *ProductService) GetProducts(page, limit int) ([]dto.ProductResponse, *utils.PaginationMeta, error) {
@@ -155,16 +155,8 @@ func (s *ProductService) GetProducts(page, limit int) ([]dto.ProductResponse, *u
 		limit = 10
 	}
 
-	offset := (page - 1) * limit
-	var products []models.Product
-	var total int64
-
-	s.db.Model(&models.Product{}).Where("is_active = ?", true).Count(&total)
-
-	if err := s.db.Preload("Category").Preload("Images").
-		Where("is_active = ?", true).
-		Offset(offset).Limit(limit).
-		Find(&products).Error; err != nil {
+	products, total, err := s.productRepo.GetActivePaginated(page, limit)
+	if err != nil {
 		return nil, nil, err
 	}
 
@@ -185,8 +177,10 @@ func (s *ProductService) GetProducts(page, limit int) ([]dto.ProductResponse, *u
 }
 
 func (s *ProductService) AddProductImage(productID uint, url, altText string) error {
-	var count int64
-	s.db.Model(&models.ProductImage{}).Where("product_id = ?", productID).Count(&count)
+	count, err := s.productRepo.CountImages(productID)
+	if err != nil {
+		return err
+	}
 
 	image := models.ProductImage{
 		ProductID: productID,
@@ -195,7 +189,7 @@ func (s *ProductService) AddProductImage(productID uint, url, altText string) er
 		IsPrimary: count == 0,
 	}
 
-	return s.db.Create(&image).Error
+	return s.productRepo.CreateImage(&image)
 }
 
 func (s *ProductService) convertToProductResponse(product *models.Product) dto.ProductResponse {

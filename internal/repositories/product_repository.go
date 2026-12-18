@@ -15,8 +15,54 @@ func NewProductRepository(db *gorm.DB) *ProductRepository {
 	}
 }
 
+func (r *ProductRepository) Create(product *models.Product) error {
+	return r.db.Create(product).Error
+}
+
 func (r *ProductRepository) Update(product *models.Product) error {
 	return r.db.Save(product).Error
+}
+
+func (r *ProductRepository) GetByID(id uint) (*models.Product, error) {
+	var product models.Product
+	if err := r.db.Preload("Category").Preload("Images").First(&product, id).Error; err != nil {
+		return nil, err
+	}
+	return &product, nil
+}
+
+func (r *ProductRepository) GetActivePaginated(page, limit int) ([]models.Product, int64, error) {
+	var products []models.Product
+	var total int64
+
+	if err := r.db.Model(&models.Product{}).Where("is_active = ?", true).Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	offset := (page - 1) * limit
+	if err := r.db.Preload("Category").Preload("Images").
+		Where("is_active = ?", true).
+		Offset(offset).Limit(limit).
+		Find(&products).Error; err != nil {
+		return nil, 0, err
+	}
+
+	return products, total, nil
+}
+
+func (r *ProductRepository) Delete(id uint) error {
+	return r.db.Delete(&models.Product{}, id).Error
+}
+
+func (r *ProductRepository) CountImages(productID uint) (int64, error) {
+	var count int64
+
+	err := r.db.Model(&models.ProductImage{}).Where("product_id = ?", productID).Count(&count).Error
+	return count, err
+}
+
+func (r *ProductRepository) CreateImage(image *models.ProductImage) error {
+	return r.db.Create(&image).Error
 }
 
 func (r *ProductRepository) WithTx(tx *gorm.DB) ProductRepositoryInterface {

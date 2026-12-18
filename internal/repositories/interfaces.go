@@ -39,7 +39,21 @@ type OrderRepositoryInterface interface {
 	WithTx(tx *gorm.DB) OrderRepositoryInterface
 }
 
+type CategoryRepositoryInterface interface {
+	Create(category *models.Category) error
+	GetActive() ([]models.Category, error)
+	GetByID(id uint) (*models.Category, error)
+	Update(category *models.Category) error
+	Delete(id uint) error
+}
+
 type ProductRepositoryInterface interface {
+	Create(product *models.Product) error
+	GetByID(id uint) (*models.Product, error)
+	GetActivePaginated(page, limit int) ([]models.Product, int64, error)
 	Update(product *models.Product) error
+	Delete(id uint) error
+	CountImages(productID uint) (int64, error)
+	CreateImage(image *models.ProductImage) error
 	WithTx(tx *gorm.DB) ProductRepositoryInterface
 }
