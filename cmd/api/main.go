@@ -93,7 +93,6 @@ func main() {
 	orderRepo := repositories.NewOrderRepository(db)
 	productRepo := repositories.NewProductRepository(db)
 	orderService := services.NewOrderService(
-		db,
 		orderRepo,
 		cartRepo,
 		productRepo,

@@ -20,7 +20,6 @@ type OrderService struct {
 }
 
 func NewOrderService(
-	db *gorm.DB,
 	orderRepo repositories.OrderRepositoryInterface,
 	cartRepo repositories.CartRepositoryInterface,
 	productRepo repositories.ProductRepositoryInterface,
