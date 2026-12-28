@@ -67,6 +67,52 @@ func (r *ProductRepository) CreateImage(image *models.ProductImage) error {
 	return r.db.Create(&image).Error
 }
 
+func (r *ProductRepository) SearchProducts(query string, page, limit int, categoryID *uint, minPrice, maxPrice *float64) ([]models.Product, int64, error) {
+	countQuery := r.db.Model(&models.Product{}).
+		Where("search_vector @@ plainto_tsquery('english', ?)", query).
+		Where("is_active = ?", true)
+
+	searchQuery := r.db.Model(&models.Product{}).
+		Select("products.*, ts_rank(search_vector, plainto_tsquery('english', ?)) AS rank", query).
+		Where("search_vector @@ plainto_tsquery('english', ?)", query).
+		Where("is_active = ?", true)
+
+	if categoryID != nil {
+		countQuery = countQuery.Where("category_id = ?", *categoryID)
+		searchQuery = searchQuery.Where("category_id = ?", *categoryID)
+	}
+
+	if minPrice != nil {
+		countQuery = countQuery.Where("price >= ?", *minPrice)
+		searchQuery = searchQuery.Where("price >= ?", *minPrice)
+	}
+
+	if maxPrice != nil {
+		countQuery = countQuery.Where("price <= ?", *maxPrice)
+		searchQuery = searchQuery.Where("price <= ?", *maxPrice)
+	}
+
+	var total int64
+	if err := countQuery.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	offset := (page - 1) * limit
+	var products []models.Product
+
+	if err := searchQuery.
+		Order("rank DESC, created_at DESC").
+		Preload("Category").
+		Preload("Images").
+		Offset(offset).
+		Limit(limit).
+		Find(&products).Error; err != nil {
+		return nil, 0, err
+	}
+
+	return products, total, nil
+}
+
 func (r *ProductRepository) WithTx(tx *gorm.DB) ProductRepositoryInterface {
 	return &ProductRepository{db: tx}
 }

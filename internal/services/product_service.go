@@ -195,6 +195,51 @@ func (s *ProductService) AddProductImage(productID uint, url, altText string) er
 	return s.productRepo.CreateImage(&image)
 }
 
+func (s *ProductService) SearchProducts(req *dto.SearchProductsRequests) ([]dto.ProductSearchResult, *utils.PaginationMeta, error) {
+
+	if req.Page < 1 {
+		req.Page = 1
+	}
+
+	if req.Limit < 1 {
+		req.Limit = 10
+	}
+
+	// build query
+	products, total, err := s.productRepo.SearchProducts(
+		req.Query,
+		req.Page,
+		req.Limit,
+		req.CategoryID,
+		req.MinPrice,
+		req.MaxPrice,
+	)
+
+	if err != nil {
+		return nil, nil, err
+	}
+
+	// Build output response
+	results := make([]dto.ProductSearchResult, len(products))
+	for i := range products {
+		results[i] = dto.ProductSearchResult{
+			ProductResponse: s.convertToProductResponse(&products[i]),
+			Rank:            0.0,
+		}
+	}
+
+	// build pagination
+	totalPages := int((total + int64(req.Limit) - 1) / int64(req.Limit))
+	meta := &utils.PaginationMeta{
+		Page:       req.Page,
+		Limit:      req.Limit,
+		Total:      total,
+		TotalPages: totalPages,
+	}
+
+	return results, meta, nil
+}
+
 func (s *ProductService) convertToProductResponse(product *models.Product) dto.ProductResponse {
 	images := make([]dto.ProductImageResponse, len(product.Images))
 	for i := range product.Images {

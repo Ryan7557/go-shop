@@ -32,6 +32,7 @@ type ProductServiceInterface interface {
 	GetProducts(page, limit int) ([]dto.ProductResponse, *utils.PaginationMeta, error)
 
 	AddProductImage(productID uint, url, altText string) error
+	SearchProducts(req *dto.SearchProductsRequests) ([]dto.ProductSearchResult, *utils.PaginationMeta, error)
 }
 
 type CartServiceInterface interface {
@@ -48,5 +49,5 @@ type OrderServiceInterface interface {
 }
 
 type UploadServiceInterface interface {
-	UploadProductImage(productID uint, file *multipart.FileHeader) (string, error) 
+	UploadProductImage(productID uint, file *multipart.FileHeader) (string, error)
 }

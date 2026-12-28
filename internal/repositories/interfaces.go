@@ -55,5 +55,7 @@ type ProductRepositoryInterface interface {
 	Delete(id uint) error
 	CountImages(productID uint) (int64, error)
 	CreateImage(image *models.ProductImage) error
+	SearchProducts(query string, page, limit int, categoryID *uint, minPrice, maxPrice *float64) ([]models.Product, int64, error)
+
 	WithTx(tx *gorm.DB) ProductRepositoryInterface
 }
