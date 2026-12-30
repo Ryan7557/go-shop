@@ -1,6 +1,7 @@
 package server
 
 import (
+	"errors"
 	"strconv"
 
 	"github.com/Ryan7557/go-shop/internal/dto"
@@ -290,4 +291,34 @@ func (s *Server) uploadProductImage(c *gin.Context) {
 	}
 
 	utils.SuccessResponse(c, "Image upload successfully", map[string]string{"url": url})
+}
+
+// @Summary Search products
+// @Description Search products using full-text search with ranking
+// @Tags Products
+// @Produce json
+// @Param q query string true "Search query"
+// @Param page query int false "Page number" default(1)
+// @Param limit query int false "Items per page" default(10)
+// @Param category_id query int false "Filter by category ID"
+// @Param min_price query number false "Minimum price filter"
+// @Param max_price query number false "Maximum price filter"
+// @Success 200 {object} utils.PaginatedResponse{data=[]dto.ProductSearchResult} "Search results"
+// @Failure 400 {object} utils.Response "Invalid search query"
+// @Failure 500 {object} utils.Response "Internal server error"
+// @Router /search [get]
+func (s *Server) searchProducts(c *gin.Context) {
+	var req dto.SearchProductsRequests
+	if err := c.ShouldBindQuery(&req); err != nil {
+		return
+	}
+
+	results, meta, err := s.productService.SearchProducts(&req)
+	if err != nil {
+		s.logger.Error().Err(err).Msg("Product search failed")
+		utils.InternalServerErrorResponse(c, "Search failed", errors.New("unable to complete search at this time"))
+		return
+	}
+
+	utils.PaginatedSuccessResponse(c, "OK", results, *meta)
 }

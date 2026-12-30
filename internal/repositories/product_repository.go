@@ -5,6 +5,11 @@ import (
 	"gorm.io/gorm"
 )
 
+type ProductWithRank struct {
+	models.Product
+	Rank float32 `gorm:"column:rank"`
+}
+
 type ProductRepository struct {
 	db *gorm.DB
 }
@@ -67,7 +72,7 @@ func (r *ProductRepository) CreateImage(image *models.ProductImage) error {
 	return r.db.Create(&image).Error
 }
 
-func (r *ProductRepository) SearchProducts(query string, page, limit int, categoryID *uint, minPrice, maxPrice *float64) ([]models.Product, int64, error) {
+func (r *ProductRepository) SearchProducts(query string, page, limit int, categoryID *uint, minPrice, maxPrice *float64) ([]ProductWithRank, int64, error) {
 	countQuery := r.db.Model(&models.Product{}).
 		Where("search_vector @@ plainto_tsquery('english', ?)", query).
 		Where("is_active = ?", true)
@@ -98,7 +103,7 @@ func (r *ProductRepository) SearchProducts(query string, page, limit int, catego
 	}
 
 	offset := (page - 1) * limit
-	var products []models.Product
+	var products []ProductWithRank
 
 	if err := searchQuery.
 		Order("rank DESC, created_at DESC").

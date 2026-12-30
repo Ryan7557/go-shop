@@ -214,7 +214,6 @@ func (s *ProductService) SearchProducts(req *dto.SearchProductsRequests) ([]dto.
 		req.MinPrice,
 		req.MaxPrice,
 	)
-
 	if err != nil {
 		return nil, nil, err
 	}
@@ -223,8 +222,8 @@ func (s *ProductService) SearchProducts(req *dto.SearchProductsRequests) ([]dto.
 	results := make([]dto.ProductSearchResult, len(products))
 	for i := range products {
 		results[i] = dto.ProductSearchResult{
-			ProductResponse: s.convertToProductResponse(&products[i]),
-			Rank:            0.0,
+			ProductResponse: s.convertToProductResponse(&products[i].Product),
+			Rank:            products[i].Rank,
 		}
 	}
 
